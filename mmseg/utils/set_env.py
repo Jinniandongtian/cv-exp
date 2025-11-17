@@ -34,7 +34,10 @@ def setup_multi_processes(cfg):
     else:
         logger.info(f'OpenCV num_threads is `{cv2.getNumThreads}')
 
-    if cfg.data.workers_per_gpu > 1:
+    workers_per_gpu = cfg.data.get('workers_per_gpu', 0) if isinstance(cfg.data, dict) else getattr(cfg.data, 'workers_per_gpu', 0)
+    if workers_per_gpu is None:
+        workers_per_gpu = 0
+    if workers_per_gpu > 1:
         # setup OMP threads
         # This code is referred from https://github.com/pytorch/pytorch/blob/master/torch/distributed/run.py  # noqa
         omp_num_threads = cfg.get('omp_num_threads', None)

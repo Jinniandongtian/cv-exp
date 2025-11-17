@@ -5,7 +5,22 @@ from collections import OrderedDict
 
 import mmcv
 import numpy as np
-from mmcv.utils import print_log
+try:
+    from mmcv.utils import print_log
+    from mmcv import is_list_of
+except ImportError:
+    import logging
+    def print_log(msg, logger=None, level='info'):
+        if logger is None:
+            logger = logging.getLogger()
+        getattr(logger, level)(msg)
+    try:
+        from mmcv_compat import is_list_of
+    except ImportError:
+        def is_list_of(input_obj, item_type):
+            return isinstance(input_obj, list) and all(isinstance(item, item_type) for item in input_obj)
+    # Patch mmcv module
+    mmcv.is_list_of = is_list_of
 from prettytable import PrettyTable
 from torch.utils.data import Dataset
 
@@ -110,7 +125,39 @@ class CustomDataset(Dataset):
             **gt_seg_map_loader_cfg)
 
         self.file_client_args = file_client_args
-        self.file_client = mmcv.FileClient.infer_client(self.file_client_args)
+        try:
+            from mmcv.fileio import FileClient
+            self.file_client = FileClient.infer_client(self.file_client_args)
+        except (ImportError, AttributeError):
+            try:
+                from mmcv import FileClient
+                self.file_client = FileClient.infer_client(self.file_client_args)
+            except (ImportError, AttributeError):
+                # Fallback: create a simple local file client
+                class LocalFileClient:
+                    @staticmethod
+                    def infer_client(kwargs):
+                        return LocalFileClient()
+                    def list_dir_or_file(self, dir_path, list_dir=True, suffix=None, recursive=False):
+                        import os
+                        if not os.path.exists(dir_path):
+                            return []
+                        items = []
+                        for item in os.listdir(dir_path):
+                            item_path = os.path.join(dir_path, item)
+                            if list_dir and os.path.isdir(item_path):
+                                if not recursive:
+                                    items.append(item)
+                                else:
+                                    items.extend([os.path.join(item, sub) for sub in self.list_dir_or_file(item_path, True, suffix, True)])
+                            elif not list_dir and os.path.isfile(item_path):
+                                if suffix is None or item.endswith(suffix):
+                                    if not recursive:
+                                        items.append(item)
+                                    else:
+                                        items.append(item)
+                        return items
+                self.file_client = LocalFileClient.infer_client(self.file_client_args)
 
         if test_mode:
             assert self.CLASSES is not None, \

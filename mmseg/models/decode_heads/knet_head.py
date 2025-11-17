@@ -3,9 +3,20 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from mmcv.cnn import ConvModule, build_activation_layer, build_norm_layer
-from mmcv.cnn.bricks.transformer import (FFN, TRANSFORMER_LAYER,
-                                         MultiheadAttention,
-                                         build_transformer_layer)
+try:
+    from mmcv.cnn.bricks.transformer import (FFN, TRANSFORMER_LAYER,
+                                             MultiheadAttention,
+                                             build_transformer_layer)
+except ImportError:
+    # Fallback for mmcv-lite compatibility
+    from mmcv.cnn.bricks.transformer import FFN, MultiheadAttention, build_transformer_layer
+    # Create a simple TRANSFORMER_LAYER registry
+    class TRANSFORMER_LAYER_REGISTRY:
+        def register_module(self, name=None):
+            def decorator(cls):
+                return cls
+            return decorator
+    TRANSFORMER_LAYER = TRANSFORMER_LAYER_REGISTRY()
 
 from mmseg.models.builder import HEADS, build_head
 from mmseg.models.decode_heads.decode_head import BaseDecodeHead

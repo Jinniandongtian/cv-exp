@@ -3,7 +3,31 @@ from abc import ABCMeta, abstractmethod
 
 import torch
 import torch.nn as nn
-from mmcv.runner import BaseModule, auto_fp16, force_fp32
+from mmengine.model import BaseModel as BaseModule
+try:
+    from mmengine.model import auto_fp16, force_fp32
+except ImportError:
+    try:
+        from mmcv.runner import auto_fp16, force_fp32
+    except ImportError:
+        # Fallback: empty decorators that support both @auto_fp16 and @auto_fp16()
+        def auto_fp16(func=None, **kwargs):
+            if func is not None:
+                # Called as @auto_fp16
+                return func
+            # Called as @auto_fp16() - return a decorator
+            def decorator(f):
+                return f
+            return decorator
+        
+        def force_fp32(func=None, **kwargs):
+            if func is not None:
+                # Called as @force_fp32
+                return func
+            # Called as @force_fp32(apply_to=...) - return a decorator
+            def decorator(f):
+                return f
+            return decorator
 
 from mmseg.core import build_pixel_sampler
 from mmseg.ops import resize
@@ -70,8 +94,12 @@ class BaseDecodeHead(BaseModule, metaclass=ABCMeta):
                  sampler=None,
                  align_corners=False,
                  init_cfg=dict(
-                     type='Normal', std=0.01, override=dict(name='conv_seg'))):
-        super(BaseDecodeHead, self).__init__(init_cfg)
+                     type='Normal', std=0.01, override=dict(name='conv_seg')),
+                 data_preprocessor=None):
+        # Pass data_preprocessor=None explicitly to avoid mmengine trying to
+        # build a data_preprocessor from init_cfg's type='Normal' (which is for weight init)
+        # Note: BaseModel.__init__ expects (data_preprocessor, init_cfg) order
+        super(BaseDecodeHead, self).__init__(data_preprocessor=data_preprocessor, init_cfg=init_cfg)
         self._init_inputs(in_channels, in_index, input_transform)
         self.channels = channels
         self.num_classes = num_classes
@@ -228,7 +256,7 @@ class BaseDecodeHead(BaseModule, metaclass=ABCMeta):
         output = self.conv_seg(feat)
         return output
 
-    @force_fp32(apply_to=('seg_logit', ))
+    @force_fp32(apply_to=['seg_logit'])
     def losses(self, seg_logit, seg_label):
         """Compute segmentation loss."""
         loss = dict()

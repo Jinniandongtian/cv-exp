@@ -1,7 +1,14 @@
 # Copyright (c) OpenMMLab. All rights reserved.
 
 import mmcv
-from mmcv.utils import print_log
+try:
+    from mmcv.utils import print_log
+except ImportError:
+    import logging
+    def print_log(msg, logger=None, level='info'):
+        if logger is None:
+            logger = logging.getLogger()
+        getattr(logger, level)(msg)
 
 from ..utils import get_root_logger
 from .builder import DATASETS

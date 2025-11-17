@@ -3,9 +3,38 @@ import math
 
 import torch
 import torch.nn as nn
-from mmcv.cnn.utils.weight_init import (constant_init, kaiming_init,
-                                        trunc_normal_)
-from mmcv.runner import ModuleList, _load_checkpoint
+try:
+    from mmcv.cnn.utils.weight_init import (constant_init, kaiming_init,
+                                            trunc_normal_)
+except ImportError:
+    try:
+        from mmcv.cnn.utils import (constant_init, kaiming_init,
+                                    trunc_normal_)
+    except ImportError:
+        # Fallback implementations
+        import torch.nn.init as init
+        def constant_init(module, val, bias=0):
+            if hasattr(module, 'weight') and module.weight is not None:
+                init.constant_(module.weight, val)
+            if hasattr(module, 'bias') and module.bias is not None:
+                init.constant_(module.bias, bias)
+        def kaiming_init(module, a=0, mode='fan_out', nonlinearity='relu', bias=0, distribution='normal'):
+            if hasattr(module, 'weight') and module.weight is not None:
+                init.kaiming_normal_(module.weight, a=a, mode=mode, nonlinearity=nonlinearity)
+            if hasattr(module, 'bias') and module.bias is not None:
+                init.constant_(module.bias, bias)
+        def trunc_normal_(tensor, mean=0., std=1., a=-2., b=2.):
+            return init.trunc_normal_(tensor, mean=mean, std=std, a=a, b=b)
+from torch.nn import ModuleList
+try:
+    from mmengine.model import _load_checkpoint
+except ImportError:
+    try:
+        from mmcv.runner import load_checkpoint as _load_checkpoint
+    except ImportError:
+        import torch
+        def _load_checkpoint(filename, map_location='cpu'):
+            return torch.load(filename, map_location=map_location)
 from torch.nn.modules.batchnorm import _BatchNorm
 
 from mmseg.utils import get_root_logger

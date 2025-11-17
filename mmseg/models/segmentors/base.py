@@ -7,14 +7,30 @@ import mmcv
 import numpy as np
 import torch
 import torch.distributed as dist
-from mmcv.runner import BaseModule, auto_fp16
+from mmengine.model import BaseModel as BaseModule
+try:
+    from mmengine.model import auto_fp16
+except ImportError:
+    try:
+        from mmcv.runner import auto_fp16
+    except ImportError:
+        # Fallback: empty decorator
+        def auto_fp16(func=None, **kwargs):
+            if func is not None:
+                return func
+            def decorator(f):
+                return f
+            return decorator
 
 
 class BaseSegmentor(BaseModule, metaclass=ABCMeta):
     """Base class for segmentors."""
 
-    def __init__(self, init_cfg=None):
-        super(BaseSegmentor, self).__init__(init_cfg)
+    def __init__(self, init_cfg=None, data_preprocessor=None):
+        # Pass data_preprocessor=None explicitly to avoid mmengine's default
+        # which tries to build a 'Normal' data_preprocessor that doesn't exist
+        # Note: BaseModel.__init__ expects (data_preprocessor, init_cfg) order
+        super(BaseSegmentor, self).__init__(data_preprocessor=data_preprocessor, init_cfg=init_cfg)
         self.fp16_enabled = False
 
     @property

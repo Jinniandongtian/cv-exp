@@ -2,8 +2,36 @@
 import matplotlib.pyplot as plt
 import mmcv
 import torch
-from mmcv.parallel import collate, scatter
-from mmcv.runner import load_checkpoint
+# Try to import from mmcv, fallback to compatibility layer
+try:
+    from mmcv.parallel import collate, scatter
+except ImportError:
+    import sys
+    import os
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+    from mmcv_parallel_compat import collate, scatter
+# Try to import from mmcv, fallback to compatibility layer
+try:
+    from mmcv.runner import load_checkpoint
+except ImportError:
+    try:
+        from mmengine.runner import CheckpointLoader
+        def load_checkpoint(model, filename, map_location='cpu', strict=False):
+            checkpoint = CheckpointLoader.load_checkpoint(filename, map_location=map_location)
+            if 'state_dict' in checkpoint:
+                model.load_state_dict(checkpoint['state_dict'], strict=strict)
+            else:
+                model.load_state_dict(checkpoint, strict=strict)
+            return checkpoint
+    except ImportError:
+        import torch
+        def load_checkpoint(model, filename, map_location='cpu', strict=False):
+            checkpoint = torch.load(filename, map_location=map_location)
+            if 'state_dict' in checkpoint:
+                model.load_state_dict(checkpoint['state_dict'], strict=strict)
+            else:
+                model.load_state_dict(checkpoint, strict=strict)
+            return checkpoint
 
 from mmseg.datasets.pipelines import Compose
 from mmseg.models import build_segmentor

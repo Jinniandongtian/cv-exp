@@ -1,11 +1,70 @@
 # Copyright (c) OpenMMLab. All rights reserved.
 import argparse
+import os
 import os.path as osp
 import shutil
 from functools import partial
 from glob import glob
 
-import mmcv
+try:
+    import mmcv
+    if not hasattr(mmcv, 'mkdir_or_exist'):
+        def mkdir_or_exist(dir_name, mode=0o777):
+            if dir_name == '':
+                return
+            dir_name = os.path.expanduser(dir_name)
+            os.makedirs(dir_name, mode=mode, exist_ok=True)
+        mmcv.mkdir_or_exist = mkdir_or_exist
+    if not hasattr(mmcv, 'track_progress'):
+        def track_progress(func, tasks):
+            results = []
+            for task in tasks:
+                results.append(func(task))
+            return results 
+        mmcv.track_progress = track_progress
+    if not hasattr(mmcv, 'track_parallel_progress'):
+        def track_parallel_progress(func, tasks, nproc):
+            from multiprocessing import Pool
+            from tqdm import tqdm
+            total = len(tasks)
+            with Pool(nproc) as pool:
+                results = []
+                # Use imap for progress tracking
+                for result in tqdm(pool.imap(func, tasks), total=total, desc="Converting"):
+                    results.append(result)
+            return results
+        mmcv.track_parallel_progress = track_parallel_progress
+except ImportError:
+    import mmcv
+    def mkdir_or_exist(dir_name, mode=0o777):
+        if dir_name == '':
+            return
+        dir_name = os.path.expanduser(dir_name)
+        os.makedirs(dir_name, mode=mode, exist_ok=True)
+    mmcv.mkdir_or_exist = mkdir_or_exist
+    def track_progress(func, tasks):
+        results = []
+        for task in tasks:
+            results.append(func(task))
+        return results
+    mmcv.track_progress = track_progress
+    def track_parallel_progress(func, tasks, nproc):
+        from multiprocessing import Pool
+        try:
+            from tqdm import tqdm
+            total = len(tasks)
+            with Pool(nproc) as pool:
+                results = []
+                for result in tqdm(pool.imap(func, tasks), total=total, desc="Converting"):
+                    results.append(result)
+            return results
+        except ImportError:
+            # Fallback without tqdm
+            with Pool(nproc) as pool:
+                results = pool.map(func, tasks)
+            return results
+    mmcv.track_parallel_progress = track_parallel_progress
+
 import numpy as np
 from PIL import Image
 
@@ -188,17 +247,24 @@ clsID_to_trID = {
 
 
 def convert_to_trainID(maskpath, out_mask_dir, is_train):
-    mask = np.array(Image.open(maskpath))
-    mask_copy = mask.copy()
-    for clsID, trID in clsID_to_trID.items():
-        mask_copy[mask == clsID] = trID
-    seg_filename = osp.join(
-        out_mask_dir, 'train2017',
-        osp.basename(maskpath).split('.')[0] +
-        '_labelTrainIds.png') if is_train else osp.join(
-            out_mask_dir, 'val2017',
-            osp.basename(maskpath).split('.')[0] + '_labelTrainIds.png')
-    Image.fromarray(mask_copy).save(seg_filename, 'PNG')
+    try:
+        mask = np.array(Image.open(maskpath))
+        mask_copy = mask.copy()
+        for clsID, trID in clsID_to_trID.items():
+            mask_copy[mask == clsID] = trID
+        seg_filename = osp.join(
+            out_mask_dir, 'train2017',
+            osp.basename(maskpath).split('.')[0] +
+            '_labelTrainIds.png') if is_train else osp.join(
+                out_mask_dir, 'val2017',
+                osp.basename(maskpath).split('.')[0] + '_labelTrainIds.png')
+        # Skip if already exists
+        if osp.exists(seg_filename):
+            return
+        Image.fromarray(mask_copy).save(seg_filename, 'PNG')
+    except Exception as e:
+        print(f"Error processing {maskpath}: {e}")
+        raise
 
 
 def parse_args():

@@ -2,7 +2,11 @@
 import json
 import warnings
 
-from mmcv.runner import DefaultOptimizerConstructor, get_dist_info
+try:
+    from mmcv.runner import DefaultOptimizerConstructor, get_dist_info
+except ImportError:
+    from mmcv_compat import get_dist_info
+    from ..builder import DefaultOptimizerConstructor
 
 from mmseg.utils import get_root_logger
 from ..builder import OPTIMIZER_BUILDERS

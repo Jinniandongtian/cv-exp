@@ -5,8 +5,11 @@ import torch
 import torch.nn as nn
 import torch.utils.checkpoint as cp
 from mmcv.cnn import ConvModule, build_conv_layer, build_norm_layer
-from mmcv.runner import BaseModule
-from mmcv.utils.parrots_wrapper import _BatchNorm
+from mmengine.model import BaseModel as BaseModule
+try:
+    from mmcv.utils.parrots_wrapper import _BatchNorm
+except ImportError:
+    from torch.nn import BatchNorm2d as _BatchNorm
 
 from ..builder import BACKBONES
 

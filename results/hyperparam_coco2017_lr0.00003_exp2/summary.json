@@ -1,0 +1,142 @@
+{
+  "experiment_name": "hyperparam_coco2017_lr0.00003_exp2",
+  "dataset": "COCO2017",
+  "description": "COCO2017 - 学习率0.00003 (实验2)",
+  "config_file": "experiments/configs/hyperparam_coco2017_lr0.00003_exp2.py",
+  "checkpoint": "experiments/results/hyperparam_coco2017_lr0.00003_exp2/iter_160000.pth",
+  "final_iteration": 160000,
+  "metrics": {
+    "iter": 5000,
+    "aAcc": 0.5033,
+    "mIoU": 0.1529,
+    "mAcc": 0.2287
+  },
+  "validation_history": [
+    {
+      "iter": 5000,
+      "aAcc": 0.2779,
+      "mIoU": 0.0209,
+      "mAcc": 0.042
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.3336,
+      "mIoU": 0.0392,
+      "mAcc": 0.0713
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.3694,
+      "mIoU": 0.0552,
+      "mAcc": 0.0961
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.3843,
+      "mIoU": 0.0648,
+      "mAcc": 0.1141
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.3988,
+      "mIoU": 0.0776,
+      "mAcc": 0.1318
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.4152,
+      "mIoU": 0.0859,
+      "mAcc": 0.1351
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.4288,
+      "mIoU": 0.0955,
+      "mAcc": 0.1576
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.445,
+      "mIoU": 0.1056,
+      "mAcc": 0.1723
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.4508,
+      "mIoU": 0.1097,
+      "mAcc": 0.1738
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.4594,
+      "mIoU": 0.1168,
+      "mAcc": 0.184
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.466,
+      "mIoU": 0.1236,
+      "mAcc": 0.1973
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.4682,
+      "mIoU": 0.1254,
+      "mAcc": 0.1901
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.4782,
+      "mIoU": 0.1279,
+      "mAcc": 0.2043
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.4819,
+      "mIoU": 0.1359,
+      "mAcc": 0.2053
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.487,
+      "mIoU": 0.1405,
+      "mAcc": 0.2176
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.4903,
+      "mIoU": 0.1421,
+      "mAcc": 0.215
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.4938,
+      "mIoU": 0.1449,
+      "mAcc": 0.2159
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.4997,
+      "mIoU": 0.1505,
+      "mAcc": 0.2263
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.5016,
+      "mIoU": 0.1513,
+      "mAcc": 0.2277
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.5033,
+      "mIoU": 0.1529,
+      "mAcc": 0.2287
+    }
+  ],
+  "final_evaluation": {
+    "aAcc": 0.5025,
+    "mIoU": 0.15259999999999999,
+    "mAcc": 0.2279
+  },
+  "evaluation_completed": true
+}

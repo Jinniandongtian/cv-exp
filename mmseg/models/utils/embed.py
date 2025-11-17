@@ -5,8 +5,17 @@ from typing import Sequence
 import torch.nn as nn
 import torch.nn.functional as F
 from mmcv.cnn import build_conv_layer, build_norm_layer
-from mmcv.runner.base_module import BaseModule
-from mmcv.utils import to_2tuple
+try:
+    from mmcv.runner.base_module import BaseModule
+except ImportError:
+    try:
+        from mmcv.runner import BaseModule
+    except ImportError:
+        from mmengine.model import BaseModel as BaseModule
+try:
+    from mmcv.utils import to_2tuple
+except ImportError:
+    from mmcv_compat import to_2tuple
 
 
 class AdaptivePadding(nn.Module):

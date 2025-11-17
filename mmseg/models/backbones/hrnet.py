@@ -3,8 +3,11 @@ import warnings
 
 import torch.nn as nn
 from mmcv.cnn import build_conv_layer, build_norm_layer
-from mmcv.runner import BaseModule, ModuleList, Sequential
-from mmcv.utils.parrots_wrapper import _BatchNorm
+from mmengine.model import BaseModel as BaseModule, ModuleList, Sequential
+try:
+    from mmcv.utils.parrots_wrapper import _BatchNorm
+except ImportError:
+    from torch.nn import BatchNorm2d as _BatchNorm
 
 from mmseg.ops import Upsample, resize
 from ..builder import BACKBONES

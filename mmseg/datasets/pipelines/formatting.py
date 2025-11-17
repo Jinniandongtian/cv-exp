@@ -4,7 +4,20 @@ from collections.abc import Sequence
 import mmcv
 import numpy as np
 import torch
-from mmcv.parallel import DataContainer as DC
+# Try to import from mmcv, fallback to compatibility layer
+try:
+    from mmcv.parallel import DataContainer as DC
+except ImportError:
+    # Simple DataContainer replacement
+    class DataContainer:
+        def __init__(self, data, stack=False, cpu_only=False, **kwargs):
+            self.data = data
+            self.stack = stack
+            self.cpu_only = cpu_only
+            self.kwargs = kwargs
+        def __getattr__(self, name):
+            return getattr(self.data, name)
+    DC = DataContainer
 
 from ..builder import PIPELINES
 

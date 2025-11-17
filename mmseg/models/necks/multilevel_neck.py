@@ -1,6 +1,21 @@
 # Copyright (c) OpenMMLab. All rights reserved.
 import torch.nn as nn
-from mmcv.cnn import ConvModule, xavier_init
+from mmcv.cnn import ConvModule
+try:
+    from mmcv.cnn import xavier_init
+except ImportError:
+    try:
+        from mmcv.cnn.utils.weight_init import xavier_init
+    except ImportError:
+        import torch.nn.init as init
+        def xavier_init(module, gain=1, bias=0, distribution='normal'):
+            if hasattr(module, 'weight') and module.weight is not None:
+                if distribution == 'normal':
+                    init.xavier_normal_(module.weight, gain=gain)
+                else:
+                    init.xavier_uniform_(module.weight, gain=gain)
+            if hasattr(module, 'bias') and module.bias is not None:
+                init.constant_(module.bias, bias)
 
 from mmseg.ops import resize
 from ..builder import NECKS

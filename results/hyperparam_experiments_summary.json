@@ -1,0 +1,24 @@
+{
+  "experiments": [
+    {
+      "name": "hyperparam_ade20k_lr0.00012_exp1",
+      "dataset": "ADE20K",
+      "description": "ADE20K - \u5b66\u4e60\u73870.00012 (\u5b9e\u9a8c1)",
+      "config": "experiments/configs/hyperparam_ade20k_lr0.00012_exp1.py",
+      "final_iteration": 160000,
+      "metrics": null
+    },
+    {
+      "name": "hyperparam_ade20k_lr0.00003_exp2",
+      "dataset": "ADE20K",
+      "description": "ADE20K - \u5b66\u4e60\u73870.00003 (\u5b9e\u9a8c2)",
+      "config": "experiments/configs/hyperparam_ade20k_lr0.00003_exp2.py",
+      "final_iteration": 160000,
+      "metrics": null
+    }
+  ],
+  "overview": {
+    "total_experiments": 4,
+    "completed": 2
+  }
+}

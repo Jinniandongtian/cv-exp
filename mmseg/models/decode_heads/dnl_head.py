@@ -1,7 +1,74 @@
 # Copyright (c) OpenMMLab. All rights reserved.
 import torch
-from mmcv.cnn import NonLocal2d
 from torch import nn
+
+try:
+    from mmcv.cnn import NonLocal2d
+except ImportError:
+    # Fallback implementation
+    class NonLocal2d(nn.Module):
+        """Non-local 2D module."""
+        def __init__(self, in_channels, reduction=2, use_scale=True, mode='embedded_gaussian', sub_sample=False, **kwargs):
+            super().__init__()
+            self.in_channels = in_channels
+            self.reduction = reduction
+            self.inter_channels = in_channels // reduction
+            self.use_scale = use_scale
+            self.mode = mode
+            self.sub_sample = sub_sample
+            
+            self.g = nn.Conv2d(in_channels, self.inter_channels, 1)
+            self.theta = nn.Conv2d(in_channels, self.inter_channels, 1)
+            self.phi = nn.Conv2d(in_channels, self.inter_channels, 1)
+            self.conv_out = nn.Conv2d(self.inter_channels, in_channels, 1)
+            if sub_sample:
+                self.max_pool = nn.MaxPool2d(2)
+            self.softmax = nn.Softmax(dim=-1)
+        
+        def embedded_gaussian(self, theta_x, phi_x):
+            """Embedded gaussian."""
+            pairwise_weight = torch.matmul(theta_x, phi_x)
+            if self.use_scale:
+                pairwise_weight /= torch.tensor(
+                    theta_x.shape[-1],
+                    dtype=torch.float,
+                    device=pairwise_weight.device)**torch.tensor(
+                        0.5, device=pairwise_weight.device)
+            pairwise_weight = pairwise_weight.softmax(dim=-1)
+            return pairwise_weight
+        
+        def forward(self, x):
+            B, C, H, W = x.size()
+            g_x = self.g(x).view(B, self.inter_channels, -1)
+            g_x = g_x.permute(0, 2, 1)
+            
+            if self.mode == 'gaussian':
+                theta_x = x.view(B, self.in_channels, -1)
+                theta_x = theta_x.permute(0, 2, 1)
+                if self.sub_sample:
+                    phi_x = self.phi(x)
+                    if self.use_scale:
+                        phi_x = self.max_pool(phi_x)
+                    phi_x = phi_x.view(B, self.inter_channels, -1)
+                else:
+                    phi_x = x.view(B, self.in_channels, -1)
+            else:
+                theta_x = self.theta(x).view(B, self.inter_channels, -1)
+                theta_x = theta_x.permute(0, 2, 1)
+                phi_x = self.phi(x)
+                if self.sub_sample and self.use_scale:
+                    phi_x = self.max_pool(phi_x)
+                phi_x = phi_x.view(B, self.inter_channels, -1)
+            
+            pairwise_func = getattr(self, self.mode, self.embedded_gaussian)
+            f = pairwise_func(theta_x, phi_x)
+            
+            y = torch.matmul(f, g_x)
+            y = y.permute(0, 2, 1).contiguous()
+            y = y.view(B, self.inter_channels, H, W)
+            y = self.conv_out(y)
+            
+            return y + x
 
 from ..builder import HEADS
 from .fcn_head import FCNHead

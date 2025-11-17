@@ -3,9 +3,29 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from mmcv.cnn import build_norm_layer
-from mmcv.cnn.utils.weight_init import (constant_init, trunc_normal_,
-                                        trunc_normal_init)
-from mmcv.runner import ModuleList
+try:
+    from mmcv.cnn.utils.weight_init import (constant_init, trunc_normal_,
+                                            trunc_normal_init)
+except ImportError:
+    try:
+        from mmcv.cnn.utils import (constant_init, trunc_normal_,
+                                    trunc_normal_init)
+    except ImportError:
+        # Fallback implementations
+        import torch.nn.init as init
+        def constant_init(module, val, bias=0):
+            if hasattr(module, 'weight') and module.weight is not None:
+                init.constant_(module.weight, val)
+            if hasattr(module, 'bias') and module.bias is not None:
+                init.constant_(module.bias, bias)
+        def trunc_normal_(tensor, mean=0., std=1., a=-2., b=2.):
+            return init.trunc_normal_(tensor, mean=mean, std=std, a=a, b=b)
+        def trunc_normal_init(module, mean=0, std=1, a=-2, b=2, bias=0):
+            if hasattr(module, 'weight') and module.weight is not None:
+                init.trunc_normal_(module.weight, mean=mean, std=std, a=a, b=b)
+            if hasattr(module, 'bias') and module.bias is not None:
+                init.constant_(module.bias, bias)
+from torch.nn import ModuleList
 
 from mmseg.models.backbones.vit import TransformerEncoderLayer
 from ..builder import HEADS

@@ -1,7 +1,14 @@
 # Copyright (c) OpenMMLab. All rights reserved.
 import mmcv
 import torch
-from mmcv.parallel import MMDataParallel, MMDistributedDataParallel
+# Try to import from mmcv, fallback to compatibility layer
+try:
+    from mmcv.parallel import MMDataParallel, MMDistributedDataParallel
+except ImportError:
+    import sys
+    import os
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+    from mmcv_parallel_compat import MMDataParallel, MMDistributedDataParallel
 
 from mmseg import digit_version
 
@@ -78,4 +85,7 @@ def get_device():
         'mlu': is_mlu_available()
     }
     device_list = [k for k, v in is_device_available.items() if v]
-    return device_list[0] if len(device_list) == 1 else 'cpu'
+    # Prefer cuda if available
+    if 'cuda' in device_list:
+        return 'cuda'
+    return device_list[0] if len(device_list) > 0 else 'cpu'

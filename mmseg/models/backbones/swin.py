@@ -9,11 +9,46 @@ import torch.nn.functional as F
 import torch.utils.checkpoint as cp
 from mmcv.cnn import build_norm_layer
 from mmcv.cnn.bricks.transformer import FFN, build_dropout
-from mmcv.cnn.utils.weight_init import (constant_init, trunc_normal_,
-                                        trunc_normal_init)
-from mmcv.runner import (BaseModule, CheckpointLoader, ModuleList,
-                         load_state_dict)
-from mmcv.utils import to_2tuple
+try:
+    from mmcv.cnn.utils.weight_init import (constant_init, trunc_normal_,
+                                            trunc_normal_init)
+except ImportError:
+    try:
+        from mmcv.cnn.utils import (constant_init, trunc_normal_,
+                                    trunc_normal_init)
+    except ImportError:
+        # Fallback implementations
+        import torch.nn.init as init
+        def constant_init(module, val, bias=0):
+            if hasattr(module, 'weight') and module.weight is not None:
+                init.constant_(module.weight, val)
+            if hasattr(module, 'bias') and module.bias is not None:
+                init.constant_(module.bias, bias)
+        def trunc_normal_(tensor, mean=0., std=1., a=-2., b=2.):
+            return init.trunc_normal_(tensor, mean=mean, std=std, a=a, b=b)
+        def trunc_normal_init(module, mean=0, std=1, a=-2, b=2, bias=0):
+            if hasattr(module, 'weight') and module.weight is not None:
+                init.trunc_normal_(module.weight, mean=mean, std=std, a=a, b=b)
+            if hasattr(module, 'bias') and module.bias is not None:
+                init.constant_(module.bias, bias)
+try:
+    from mmcv.runner import (BaseModule, CheckpointLoader, ModuleList,
+                             load_state_dict)
+except ImportError:
+    try:
+        from mmengine.model import BaseModel as BaseModule, ModuleList
+        from mmengine.runner import CheckpointLoader
+        def load_state_dict(module, state_dict, strict=False):
+            module.load_state_dict(state_dict, strict=strict)
+    except ImportError:
+        from torch.nn import Module as BaseModule, ModuleList
+        CheckpointLoader = None
+        def load_state_dict(module, state_dict, strict=False):
+            module.load_state_dict(state_dict, strict=strict)
+try:
+    from mmcv.utils import to_2tuple
+except ImportError:
+    from mmcv_compat import to_2tuple
 
 from ...utils import get_root_logger
 from ..builder import BACKBONES

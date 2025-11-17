@@ -6,10 +6,39 @@ from torch.nn.modules.utils import _pair as to_2tuple
 from mmseg.models.builder import BACKBONES
 
 from mmcv.cnn import build_norm_layer
-from mmcv.runner import BaseModule
+try:
+    from mmengine.model import BaseModel as BaseModule
+except ImportError:
+    try:
+        from mmcv.runner import BaseModule
+    except ImportError:
+        from torch.nn import Module as BaseModule
 from mmcv.cnn.bricks import DropPath
-from mmcv.cnn.utils.weight_init import (constant_init, normal_init,
-                                        trunc_normal_init)
+try:
+    from mmcv.cnn.utils.weight_init import (constant_init, normal_init,
+                                            trunc_normal_init)
+except ImportError:
+    try:
+        from mmcv.cnn.utils import (constant_init, normal_init,
+                                    trunc_normal_init)
+    except ImportError:
+        # Fallback implementations
+        import torch.nn.init as init
+        def constant_init(module, val, bias=0):
+            if hasattr(module, 'weight') and module.weight is not None:
+                init.constant_(module.weight, val)
+            if hasattr(module, 'bias') and module.bias is not None:
+                init.constant_(module.bias, bias)
+        def normal_init(module, mean=0, std=1, bias=0):
+            if hasattr(module, 'weight') and module.weight is not None:
+                init.normal_(module.weight, mean, std)
+            if hasattr(module, 'bias') and module.bias is not None:
+                init.constant_(module.bias, bias)
+        def trunc_normal_init(module, mean=0, std=1, a=-2, b=2, bias=0):
+            if hasattr(module, 'weight') and module.weight is not None:
+                init.trunc_normal_(module.weight, mean=mean, std=std, a=a, b=b)
+            if hasattr(module, 'bias') and module.bias is not None:
+                init.constant_(module.bias, bias)
 
 
 class Mlp(BaseModule):

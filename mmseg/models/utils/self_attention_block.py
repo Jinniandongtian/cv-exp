@@ -1,6 +1,18 @@
 # Copyright (c) OpenMMLab. All rights reserved.
 import torch
-from mmcv.cnn import ConvModule, constant_init
+from mmcv.cnn import ConvModule
+try:
+    from mmcv.cnn import constant_init
+except ImportError:
+    try:
+        from mmcv.cnn.utils import constant_init
+    except ImportError:
+        import torch.nn.init as init
+        def constant_init(module, val, bias=0):
+            if hasattr(module, 'weight') and module.weight is not None:
+                init.constant_(module.weight, val)
+            if hasattr(module, 'bias') and module.bias is not None:
+                init.constant_(module.bias, bias)
 from torch import nn as nn
 from torch.nn import functional as F
 

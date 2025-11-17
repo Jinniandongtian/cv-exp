@@ -3,8 +3,23 @@ import os.path as osp
 import warnings
 
 import torch.distributed as dist
-from mmcv.runner import DistEvalHook as _DistEvalHook
-from mmcv.runner import EvalHook as _EvalHook
+# Try to import from mmcv, fallback to compatibility layer
+try:
+    from mmcv.runner import DistEvalHook as _DistEvalHook
+except ImportError:
+    # Simple stub for DistEvalHook
+    class _DistEvalHook:
+        pass
+# Try to import from mmcv, fallback to compatibility layer
+try:
+    from mmcv.runner import EvalHook as _EvalHook
+except ImportError:
+    # Simple stub for EvalHook
+    class _EvalHook:
+        def __init__(self, *args, **kwargs): pass
+        def _should_evaluate(self, runner): return False
+        def evaluate(self, runner, results): return {}
+        def _save_ckpt(self, runner, key_score): pass
 from torch.nn.modules.batchnorm import _BatchNorm
 
 

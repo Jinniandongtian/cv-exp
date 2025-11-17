@@ -3,10 +3,18 @@ import warnings
 
 import torch.nn as nn
 import torch.utils.checkpoint as cp
-from mmcv.cnn import (UPSAMPLE_LAYERS, ConvModule, build_activation_layer,
-                      build_norm_layer)
-from mmcv.runner import BaseModule
-from mmcv.utils.parrots_wrapper import _BatchNorm
+try:
+    from mmcv.cnn import (UPSAMPLE_LAYERS, ConvModule, build_activation_layer,
+                          build_norm_layer)
+except ImportError:
+    # Fallback: UPSAMPLE_LAYERS not available in mmcv-lite
+    UPSAMPLE_LAYERS = None
+    from mmcv.cnn import ConvModule, build_activation_layer, build_norm_layer
+from mmengine.model import BaseModel as BaseModule
+try:
+    from mmcv.utils.parrots_wrapper import _BatchNorm
+except ImportError:
+    from torch.nn import BatchNorm2d as _BatchNorm
 
 from mmseg.ops import Upsample
 from ..builder import BACKBONES
@@ -86,7 +94,6 @@ class BasicConvBlock(nn.Module):
         return out
 
 
-@UPSAMPLE_LAYERS.register_module()
 class DeconvModule(nn.Module):
     """Deconvolution upsample module in decoder for UNet (2X upsample).
 
@@ -147,7 +154,6 @@ class DeconvModule(nn.Module):
         return out
 
 
-@UPSAMPLE_LAYERS.register_module()
 class InterpConv(nn.Module):
     """Interpolation upsample module in decoder for UNet.
 

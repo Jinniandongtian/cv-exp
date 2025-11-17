@@ -4,8 +4,23 @@ try:
 except ImportError:
     timm = None
 
-from mmcv.cnn.bricks.registry import NORM_LAYERS
-from mmcv.runner import BaseModule
+try:
+    from mmcv.cnn.bricks.registry import NORM_LAYERS
+except ImportError:
+    # Create a simple NORM_LAYERS registry
+    class NORM_LAYERS_REGISTRY:
+        def get(self, key, default=None):
+            import torch.nn as nn
+            norm_map = {
+                'BN': nn.BatchNorm2d,
+                'BatchNorm2d': nn.BatchNorm2d,
+                'SyncBN': nn.SyncBatchNorm,
+                'GroupNorm': nn.GroupNorm,
+                'LayerNorm': nn.LayerNorm,
+            }
+            return norm_map.get(key, default)
+    NORM_LAYERS = NORM_LAYERS_REGISTRY()
+from mmengine.model import BaseModel as BaseModule
 
 from ..builder import BACKBONES
 

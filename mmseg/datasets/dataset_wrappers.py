@@ -6,7 +6,27 @@ from itertools import chain
 
 import mmcv
 import numpy as np
-from mmcv.utils import build_from_cfg, print_log
+from mmengine.registry import build_from_cfg
+try:
+    from mmcv.utils import print_log
+    from mmcv import is_list_of
+except ImportError:
+    import logging
+    def print_log(msg, logger=None, level='info'):
+        if logger is None:
+            logger = logging.getLogger()
+        getattr(logger, level)(msg)
+    try:
+        from mmcv_compat import is_list_of
+    except ImportError:
+        def is_list_of(input_obj, item_type):
+            return isinstance(input_obj, list) and all(isinstance(item, item_type) for item in input_obj)
+    # Patch mmcv module
+    try:
+        import mmcv
+        mmcv.is_list_of = is_list_of
+    except:
+        pass
 from torch.utils.data.dataset import ConcatDataset as _ConcatDataset
 
 from .builder import DATASETS, PIPELINES

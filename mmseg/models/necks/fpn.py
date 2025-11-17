@@ -2,7 +2,20 @@
 import torch.nn as nn
 import torch.nn.functional as F
 from mmcv.cnn import ConvModule
-from mmcv.runner import BaseModule, auto_fp16
+from mmengine.model import BaseModel as BaseModule
+try:
+    from mmengine.model import auto_fp16
+except ImportError:
+    try:
+        from mmcv.runner import auto_fp16
+    except ImportError:
+        # Fallback: empty decorator
+        def auto_fp16(func=None, **kwargs):
+            if func is not None:
+                return func
+            def decorator(f):
+                return f
+            return decorator
 
 from mmseg.ops import resize
 from ..builder import NECKS

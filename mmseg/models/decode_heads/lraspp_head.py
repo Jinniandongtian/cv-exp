@@ -1,7 +1,10 @@
 # Copyright (c) OpenMMLab. All rights reserved.
 import torch
 import torch.nn as nn
-from mmcv import is_tuple_of
+try:
+    from mmcv import is_tuple_of
+except ImportError:
+    from mmcv_compat import is_tuple_of
 from mmcv.cnn import ConvModule
 
 from mmseg.ops import resize

@@ -8,7 +8,29 @@ import warnings
 
 import mmcv
 import torch
-from mmcv.cnn.utils import revert_sync_batchnorm
+# Try to import revert_sync_batchnorm, if not available use fallback
+try:
+    from mmcv.cnn.utils import revert_sync_batchnorm
+except ImportError:
+    # Fallback for mmcv-lite 2.x
+    def revert_sync_batchnorm(module):
+        """Convert SyncBatchNorm to BatchNorm2d for mmcv-lite compatibility."""
+        module_output = module
+        if isinstance(module, torch.nn.SyncBatchNorm):
+            module_output = torch.nn.BatchNorm2d(
+                module.num_features, module.eps, module.momentum,
+                module.affine, module.track_running_stats)
+            if module.affine:
+                module_output.weight.data = module.weight.data.clone().detach()
+                module_output.bias.data = module.bias.data.clone().detach()
+                module_output.weight.requires_grad = module.weight.requires_grad
+                module_output.bias.requires_grad = module.bias.requires_grad
+            module_output.running_mean = module.running_mean
+            module_output.running_var = module.running_var
+            module_output.num_batches_tracked = module.num_batches_tracked
+        for name, child in module.named_children():
+            module_output.add_module(name, revert_sync_batchnorm(child))
+        return module_output
 from mmcv.runner import (get_dist_info, init_dist, load_checkpoint,
                          wrap_fp16_model)
 from mmcv.utils import DictAction

@@ -8,9 +8,32 @@ import torch.utils.checkpoint as cp
 from mmcv.cnn import Conv2d, build_activation_layer, build_norm_layer
 from mmcv.cnn.bricks.drop import build_dropout
 from mmcv.cnn.bricks.transformer import MultiheadAttention
-from mmcv.cnn.utils.weight_init import (constant_init, normal_init,
-                                        trunc_normal_init)
-from mmcv.runner import BaseModule, ModuleList, Sequential
+try:
+    from mmcv.cnn.utils.weight_init import (constant_init, normal_init,
+                                            trunc_normal_init)
+except ImportError:
+    try:
+        from mmcv.cnn.utils import (constant_init, normal_init,
+                                    trunc_normal_init)
+    except ImportError:
+        # Fallback implementations
+        import torch.nn.init as init
+        def constant_init(module, val, bias=0):
+            if hasattr(module, 'weight') and module.weight is not None:
+                init.constant_(module.weight, val)
+            if hasattr(module, 'bias') and module.bias is not None:
+                init.constant_(module.bias, bias)
+        def normal_init(module, mean=0, std=1, bias=0):
+            if hasattr(module, 'weight') and module.weight is not None:
+                init.normal_(module.weight, mean, std)
+            if hasattr(module, 'bias') and module.bias is not None:
+                init.constant_(module.bias, bias)
+        def trunc_normal_init(module, mean=0, std=1, a=-2, b=2, bias=0):
+            if hasattr(module, 'weight') and module.weight is not None:
+                init.trunc_normal_(module.weight, mean=mean, std=std, a=a, b=b)
+            if hasattr(module, 'bias') and module.bias is not None:
+                init.constant_(module.bias, bias)
+from mmengine.model import BaseModel as BaseModule, ModuleList, Sequential
 
 from ..builder import BACKBONES
 from ..utils import PatchEmbed, nchw_to_nlc, nlc_to_nchw

@@ -3,7 +3,24 @@ import copy
 
 import mmcv
 import numpy as np
-from mmcv.utils import deprecated_api_warning, is_tuple_of
+try:
+    from mmcv.utils import deprecated_api_warning, is_tuple_of
+    from mmcv import is_list_of
+except ImportError:
+    import warnings
+    def deprecated_api_warning(deprecated_dict, cls_name=None):
+        def decorator(func):
+            def wrapper(*args, **kwargs):
+                warnings.warn(f"Deprecated API in {cls_name or func.__name__}", DeprecationWarning)
+                return func(*args, **kwargs)
+            return wrapper
+        return decorator
+    def is_tuple_of(input, input_type):
+        return isinstance(input, tuple) and all(isinstance(x, input_type) for x in input)
+    def is_list_of(input_obj, item_type):
+        return isinstance(input_obj, list) and all(isinstance(item, item_type) for item in input_obj)
+    # Patch mmcv module
+    mmcv.is_list_of = is_list_of
 from numpy import random
 
 from ..builder import PIPELINES

@@ -3,7 +3,11 @@
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from mmcv.ops import sigmoid_focal_loss as _sigmoid_focal_loss
+try:
+    from mmcv.ops import sigmoid_focal_loss as _sigmoid_focal_loss
+except ImportError:
+    # Fallback to Python implementation
+    _sigmoid_focal_loss = None
 
 from ..builder import LOSSES
 from .utils import weight_reduce_loss
@@ -102,6 +106,11 @@ def sigmoid_focal_loss(pred,
     """
     # Function.apply does not accept keyword arguments, so the decorator
     # "weighted_loss" is not applicable
+    # Use _sigmoid_focal_loss if available, otherwise use py_sigmoid_focal_loss
+    if _sigmoid_focal_loss is None:
+        return py_sigmoid_focal_loss(pred, target, one_hot_target, weight, gamma, alpha,
+                                     class_weight, valid_mask, reduction, avg_factor)
+    
     final_weight = torch.ones(1, pred.size(1)).type_as(pred)
     if isinstance(alpha, list):
         # _sigmoid_focal_loss doesn't accept alpha of list type. Therefore, if

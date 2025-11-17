@@ -1,0 +1,30 @@
+{
+  "experiments": [
+    {
+      "name": "ade20k_baseline_lr0.00006_ablationNone",
+      "dataset": "ADE20K",
+      "final_iteration": 160000,
+      "metrics": {
+        "iter": 2000,
+        "aAcc": 0.7185,
+        "mIoU": 0.2344,
+        "mAcc": 0.3145
+      }
+    },
+    {
+      "name": "baseline_coco2017_lr0.00006_ablationNone",
+      "dataset": "COCO2017",
+      "final_iteration": 160000,
+      "metrics": {
+        "iter": 5000,
+        "aAcc": 0.5536,
+        "mIoU": 0.1989,
+        "mAcc": 0.2933
+      }
+    }
+  ],
+  "overview": {
+    "total_experiments": 2,
+    "all_completed": true
+  }
+}

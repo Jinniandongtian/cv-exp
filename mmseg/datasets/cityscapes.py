@@ -3,7 +3,14 @@ import os.path as osp
 
 import mmcv
 import numpy as np
-from mmcv.utils import print_log
+try:
+    from mmcv.utils import print_log
+except ImportError:
+    import logging
+    def print_log(msg, logger=None, level='info'):
+        if logger is None:
+            logger = logging.getLogger()
+        getattr(logger, level)(msg)
 from PIL import Image
 
 from .builder import DATASETS

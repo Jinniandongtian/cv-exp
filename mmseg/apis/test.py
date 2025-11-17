@@ -6,9 +6,62 @@ import warnings
 import mmcv
 import numpy as np
 import torch
-from mmcv.engine import collect_results_cpu, collect_results_gpu
+try:
+    from mmcv.engine import collect_results_cpu, collect_results_gpu
+except ImportError:
+    try:
+        from mmengine.runner import collect_results_cpu, collect_results_gpu
+    except ImportError:
+        # Fallback implementations
+        def collect_results_cpu(result_part, size, tmpdir=None):
+            """Collect results from CPU."""
+            rank, world_size = 0, 1
+            try:
+                import torch.distributed as dist
+                if dist.is_initialized():
+                    rank, world_size = dist.get_rank(), dist.get_world_size()
+            except:
+                pass
+            if rank == 0:
+                return result_part
+            return None
+        
+        def collect_results_gpu(result_part, size):
+            """Collect results from GPU."""
+            import torch
+            import torch.distributed as dist
+            rank, world_size = 0, 1
+            if dist.is_initialized():
+                rank, world_size = dist.get_rank(), dist.get_world_size()
+            if world_size == 1:
+                return result_part
+            # Gather results from all GPUs
+            size_list = [size for _ in range(world_size)]
+            size_tensor = torch.tensor(size_list, device=result_part[0].device)
+            dist.all_gather(size_tensor)
+            max_size = size_tensor.max().item()
+            # Pad and gather
+            padded_results = []
+            for res in result_part:
+                if isinstance(res, torch.Tensor):
+                    padded = torch.zeros(max_size, *res.shape[1:], dtype=res.dtype, device=res.device)
+                    padded[:res.shape[0]] = res
+                    padded_results.append(padded)
+                else:
+                    padded_results.append(res)
+            gathered = [torch.zeros_like(p) for p in padded_results]
+            for i, p in enumerate(padded_results):
+                dist.all_gather(gathered[i], p)
+            # Unpad
+            final_results = []
+            for i, g in enumerate(gathered):
+                final_results.extend([g[j][:size_tensor[j].item()] for j in range(world_size)])
+            return final_results
 from mmcv.image import tensor2imgs
-from mmcv.runner import get_dist_info
+try:
+    from mmcv.runner import get_dist_info
+except ImportError:
+    from mmcv_compat import get_dist_info
 
 
 def np2tmp(array, temp_file_name=None, tmpdir=None):

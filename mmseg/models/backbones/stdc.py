@@ -4,7 +4,14 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from mmcv.cnn import ConvModule
-from mmcv.runner.base_module import BaseModule, ModuleList, Sequential
+try:
+    from mmcv.runner.base_module import BaseModule, ModuleList, Sequential
+except ImportError:
+    try:
+        from mmengine.model import BaseModel as BaseModule
+    except ImportError:
+        from torch.nn import Module as BaseModule
+    from torch.nn import ModuleList, Sequential
 
 from mmseg.ops import resize
 from ..builder import BACKBONES, build_backbone

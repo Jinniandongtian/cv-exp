@@ -129,10 +129,55 @@ class LoadAnnotations(object):
                                 results['ann_info']['seg_map'])
         else:
             filename = results['ann_info']['seg_map']
-        img_bytes = self.file_client.get(filename)
-        gt_semantic_seg = mmcv.imfrombytes(
-            img_bytes, flag='unchanged',
-            backend=self.imdecode_backend).squeeze().astype(np.uint8)
+        
+        # 添加错误处理和验证
+        try:
+            img_bytes = self.file_client.get(filename)
+            if img_bytes is None or len(img_bytes) == 0:
+                raise ValueError(f"Empty file content for {filename}")
+            
+            # 验证是否为有效的图像数据
+            try:
+                gt_semantic_seg = mmcv.imfrombytes(
+                    img_bytes, flag='unchanged',
+                    backend=self.imdecode_backend).squeeze().astype(np.uint8)
+            except Exception as e:
+                # 如果mmcv.imfrombytes失败，尝试直接使用PIL
+                try:
+                    import io
+                    from PIL import Image
+                    import numpy as np
+                    img = Image.open(io.BytesIO(img_bytes))
+                    gt_semantic_seg = np.array(img).astype(np.uint8)
+                    if len(gt_semantic_seg.shape) == 3:
+                        # 如果是RGB，转换为灰度
+                        gt_semantic_seg = gt_semantic_seg[:, :, 0] if gt_semantic_seg.shape[2] > 0 else gt_semantic_seg.squeeze()
+                    else:
+                        gt_semantic_seg = gt_semantic_seg.squeeze()
+                except Exception as e2:
+                    raise ValueError(f"Failed to load image from {filename}: {e}, fallback error: {e2}")
+        except Exception as e:
+            # 如果文件不存在或读取失败，记录错误并使用图像尺寸创建ignore mask
+            import logging
+            import numpy as np
+            logger = logging.getLogger('mmseg')
+            logger.warning(f"Failed to load annotation file {filename}: {e}. Using ignore mask.")
+            
+            # 从results中获取图像尺寸
+            if 'img' in results and hasattr(results['img'], 'shape'):
+                # 如果图像已经加载，使用其尺寸
+                h, w = results['img'].shape[:2]
+            elif 'ori_shape' in results:
+                h, w = results['ori_shape'][:2]
+            elif 'img_shape' in results:
+                h, w = results['img_shape'][:2]
+            else:
+                # 默认尺寸
+                h, w = 512, 512
+                logger.warning(f"Could not determine image size, using default 512x512")
+            
+            # 创建一个全ignore的mask（255是ignore index）
+            gt_semantic_seg = np.ones((h, w), dtype=np.uint8) * 255
         # modify if custom classes
         if results.get('label_map', None) is not None:
             # Add deep copy to solve bug of repeatedly

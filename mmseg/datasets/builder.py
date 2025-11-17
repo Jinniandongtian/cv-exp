@@ -6,9 +6,46 @@ from functools import partial
 
 import numpy as np
 import torch
-from mmcv.parallel import collate
-from mmcv.runner import get_dist_info
-from mmcv.utils import Registry, build_from_cfg, digit_version
+# Try to import from mmcv, fallback to compatibility layer
+try:
+    from mmcv.parallel import collate
+except ImportError:
+    import sys
+    import os
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+    from mmcv_parallel_compat import collate
+# Try to import from mmcv, fallback to compatibility layer
+try:
+    from mmcv.runner import get_dist_info
+    from mmengine.registry import Registry, build_from_cfg, digit_version
+except ImportError:
+    import sys
+    import os
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+    from mmcv_compat import get_dist_info
+    # Try to get Registry and build_from_cfg from mmengine
+    try:
+        from mmengine.registry import Registry, build_from_cfg
+    except ImportError:
+        # Fallback: simple implementations
+        class Registry:
+            def __init__(self, name):
+                self.name = name
+                self._module_dict = {}
+            def register_module(self, name=None):
+                def _register(cls):
+                    self._module_dict[name or cls.__name__] = cls
+                    return cls
+                return _register
+            def get(self, key):
+                return self._module_dict.get(key)
+        def build_from_cfg(cfg, registry, default_args=None):
+            if isinstance(cfg, dict):
+                cfg_type = cfg.pop('type')
+                return registry.get(cfg_type)(**cfg)
+            return None
+    # digit_version from mmseg
+    from mmseg import digit_version
 from torch.utils.data import DataLoader
 
 from .samplers import DistributedSampler

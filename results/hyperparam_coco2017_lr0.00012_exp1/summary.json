@@ -1,0 +1,136 @@
+{
+  "experiment_name": "hyperparam_coco2017_lr0.00012_exp1",
+  "dataset": "COCO2017",
+  "description": "COCO2017 - 学习率0.00012 (实验1)",
+  "config_file": "experiments/configs/hyperparam_coco2017_lr0.00012_exp1.py",
+  "checkpoint": "experiments/results/hyperparam_coco2017_lr0.00012_exp1/iter_160000.pth",
+  "final_iteration": 160000,
+  "metrics": {
+    "iter": 5000,
+    "aAcc": 0.5703,
+    "mIoU": 0.2178,
+    "mAcc": 0.3157
+  },
+  "validation_history": [
+    {
+      "iter": 5000,
+      "aAcc": 0.3247,
+      "mIoU": 0.0337,
+      "mAcc": 0.0664
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.3859,
+      "mIoU": 0.06,
+      "mAcc": 0.1023
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.408,
+      "mIoU": 0.0803,
+      "mAcc": 0.137
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.4348,
+      "mIoU": 0.0924,
+      "mAcc": 0.1538
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.449,
+      "mIoU": 0.1014,
+      "mAcc": 0.1645
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.4714,
+      "mIoU": 0.1186,
+      "mAcc": 0.1831
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.4817,
+      "mIoU": 0.1282,
+      "mAcc": 0.2003
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.501,
+      "mIoU": 0.1459,
+      "mAcc": 0.2203
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.5005,
+      "mIoU": 0.1453,
+      "mAcc": 0.2211
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.5149,
+      "mIoU": 0.1579,
+      "mAcc": 0.2411
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.5241,
+      "mIoU": 0.1692,
+      "mAcc": 0.2533
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.5294,
+      "mIoU": 0.1725,
+      "mAcc": 0.2568
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.5368,
+      "mIoU": 0.1813,
+      "mAcc": 0.2696
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.5411,
+      "mIoU": 0.1873,
+      "mAcc": 0.2817
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.5458,
+      "mIoU": 0.189,
+      "mAcc": 0.2793
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.5541,
+      "mIoU": 0.1986,
+      "mAcc": 0.2905
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.5583,
+      "mIoU": 0.2026,
+      "mAcc": 0.2929
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.5626,
+      "mIoU": 0.2082,
+      "mAcc": 0.3022
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.5673,
+      "mIoU": 0.2128,
+      "mAcc": 0.3102
+    },
+    {
+      "iter": 5000,
+      "aAcc": 0.5703,
+      "mIoU": 0.2178,
+      "mAcc": 0.3157
+    }
+  ]
+}

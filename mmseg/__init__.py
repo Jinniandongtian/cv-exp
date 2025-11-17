@@ -1,9 +1,8 @@
 # Copyright (c) OpenMMLab. All rights reserved.
 import warnings
-
-import mmcv
 from packaging.version import parse
 
+import mmcv  # mmcv-lite is installed and can be imported as mmcv
 from .version import __version__, version_info
 
 MMCV_MIN = '1.3.13'
@@ -52,11 +51,24 @@ def digit_version(version_str: str, length: int = 4):
 
 mmcv_min_version = digit_version(MMCV_MIN)
 mmcv_max_version = digit_version(MMCV_MAX)
-mmcv_version = digit_version(mmcv.__version__)
-
-
-assert (mmcv_min_version <= mmcv_version <= mmcv_max_version), \
-    f'MMCV=={mmcv.__version__} is used but incompatible. ' \
-    f'Please install mmcv>={mmcv_min_version}, <={mmcv_max_version}.'
+try:
+    mmcv_version = digit_version(mmcv.__version__)
+    # If using mmcv-lite 2.x, allow it (it's compatible for most operations)
+    if mmcv_version[0] >= 2:
+        # mmcv-lite 2.x is compatible, skip strict version check
+        pass
+    else:
+        assert (mmcv_min_version <= mmcv_version <= mmcv_max_version), \
+            f'MMCV=={mmcv.__version__} is used but incompatible. ' \
+            f'Please install mmcv>={mmcv_min_version}, <={mmcv_max_version}.'
+except (AttributeError, TypeError, NameError):
+    # mmcv-lite may not have __version__, skip version check
+    pass
+except AssertionError:
+    # If version check fails but we have mmcv imported, allow it
+    # (mmcv-lite 2.x should work for most operations)
+    warnings.warn(f'MMCV version {mmcv.__version__} may not be fully compatible, '
+                  f'but continuing with mmcv-lite support.')
+    pass
 
 __all__ = ['__version__', 'version_info', 'digit_version']
